@@ -18,12 +18,16 @@ model = onnxruntime.InferenceSession(os.path.join(HERE, "movenet.onnx"))
 BONES = [(5, 7), (7, 9), (6, 8), (8, 10), (5, 6), (5, 11), (6, 12), (11, 12), (11, 13), (13, 15), (12, 14), (14, 16)]
 FONT, WHITE, YELLOW, GREEN = cv2.FONT_HERSHEY_SIMPLEX, (255, 255, 255), (0, 255, 255), (0, 200, 0)
 
-
 def find_body(frame):
     side = max(frame.shape[:2])
-    square = cv2.copyMakeBorder(frame, 0, side - frame.shape[0], 0, side - frame.shape[1], cv2.BORDER_CONSTANT)
-    x = cv2.cvtColor(cv2.resize(square, (192, 192)), cv2.COLOR_BGR2RGB).astype(np.int32)[None]
-    return[(px*side, py*side, sure) for px, py, sure in model.run(None, {"input": x})[0][0, 0]]
+    square = cv2.copyMakeBorder(frame,0, side - frame.shape[0],0, side - frame.shape[1],cv2.BORDER_CONSTANT)
+    x = cv2.cvtColor(cv2.resize(square, (192, 192)),cv2.COLOR_BGR2RGB).astype(np.int32)[None]
+    output = model.run(None, {"input": x})[0]
+    keypoints = output.reshape(17, 3)
+    points = []
+    for py, px, sure in keypoints:
+        points.append((px * side, py * side, sure))
+    return points
 
 def match(points, target):
     if min(points[i][2] for i in (5, 6, 7, 8, 9, 10)) < 0.3:
